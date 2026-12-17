@@ -12,8 +12,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: xcode-27
-            extra: ""
           - runner: macos-26-intel  # i runner arm64 sono spesso saturi
             extra: IPHONEOS_DEPLOYMENT_TARGET=26.0
     runs-on: ${{ matrix.runner }}
@@ -44,3 +42,20 @@ jobs:
         with:
           name: Stardive-ipa-${{ matrix.runner }}
           path: Stardive.ipa
+
+  runner:
+    # Il runner iCTRL incluso in Stardive (con tap_points), non firmato: lo firma SideStore.
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compila il runner
+        working-directory: vendor/iCTRL
+        run: |
+          brew install xcodegen
+          ICTRL_BUNDLE_PREFIX=com.example.stardive make ipa UNSIGNED=1
+          ls -la release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iCTRL-runner
+          path: vendor/iCTRL/release/*.ipa
