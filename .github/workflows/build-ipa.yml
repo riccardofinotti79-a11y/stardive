@@ -14,8 +14,6 @@ jobs:
         include:
           - runner: xcode-27
             extra: ""
-          - runner: macos-26
-            extra: IPHONEOS_DEPLOYMENT_TARGET=26.0
           - runner: macos-26-intel  # i runner arm64 sono spesso saturi
             extra: IPHONEOS_DEPLOYMENT_TARGET=26.0
     runs-on: ${{ matrix.runner }}
