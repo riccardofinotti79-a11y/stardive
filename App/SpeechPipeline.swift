@@ -26,7 +26,7 @@ final class SpeechPipeline {
     /// Seconds without a transcript change that end an utterance.
     var endpointSilence: TimeInterval = 0.7
 
-    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    private let recognizer = SFSpeechRecognizer(locale: Locale.current) // lingua dell'iPhone (es. italiano), non solo inglese
     private let lock = NSLock()
     private var request: SFSpeechAudioBufferRecognitionRequest?
 

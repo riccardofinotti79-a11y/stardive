@@ -214,8 +214,9 @@ final class SessionController: ObservableObject {
         let primary: (any ActionModel)?
         let secondary: (any ActionModel)?
         if let openRouter = SecretStore.get(.openrouter) {
-            primary = RetryingActionModel(logged(.deepSeekFlash(apiKey: openRouter)))
-            secondary = logged(.terraFast(apiKey: openRouter))
+            // Modelli gratuiti di OpenRouter al posto di DeepSeek Flash e Terra, che sono a pagamento.
+            primary = RetryingActionModel(logged(.openRouterFree(apiKey: openRouter, model: "google/gemma-4-31b-it:free")))
+            secondary = logged(.openRouterFree(apiKey: openRouter, model: "nvidia/nemotron-3.5-super-vl:free"))
         } else {
             primary = SecretStore.get(.cerebras).map { RetryingActionModel(logged(.inkling(apiKey: $0))) }
             secondary = SecretStore.get(.gmi).map { logged(.terra(apiKey: $0)) }
