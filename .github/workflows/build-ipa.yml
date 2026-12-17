@@ -6,16 +6,15 @@ on:
     branches: [build-ipa]
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27  # immagine GitHub con Xcode 27 (macos-26 arriva solo a Xcode 26)
     steps:
       - uses: actions/checkout@v4
       - name: Scegli Xcode 27
         run: |
           ls -d /Applications/Xcode*.app
           XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
-          test -n "$XC" || { echo "Xcode 27 non presente su questo runner"; exit 1; }
-          sudo xcode-select -s "$XC"
-          xcodebuild -version
+          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+          xcodebuild -version | grep -q '^Xcode 27' || { echo "Xcode 27 non presente su questo runner"; exit 1; }
       - name: Genera il progetto
         run: brew install xcodegen && xcodegen generate
       - name: Compila
