@@ -1,4 +1,6 @@
 # Compila Stardive (Debug: serve il DebugServer sulla porta 8201 per passare le chiavi) senza firma, per SideStore.
+# Due tentativi in parallelo: xcode-27 (a volte non trova macchine libere) e macos-26 con Xcode 26.6
+# abbassando il minimo a iOS 26 (l'app gira comunque su iOS 27).
 name: Build IPA non firmato
 on:
   workflow_dispatch:
@@ -6,27 +8,39 @@ on:
     branches: [build-ipa]
 jobs:
   build:
-    runs-on: xcode-27  # immagine GitHub con Xcode 27 (macos-26 arriva solo a Xcode 26)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: xcode-27
+            extra: ""
+          - runner: macos-26
+            extra: IPHONEOS_DEPLOYMENT_TARGET=26.0
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Scegli Xcode 27
+      - name: Xcode
         run: |
-          ls -d /Applications/Xcode*.app
-          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          XC=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | sort -V | tail -1)
           [ -n "$XC" ] && sudo xcode-select -s "$XC"
-          xcodebuild -version | grep -q '^Xcode 27' || { echo "Xcode 27 non presente su questo runner"; exit 1; }
+          xcodebuild -version
       - name: Genera il progetto
-        run: brew install xcodegen && xcodegen generate
+        run: |
+          brew install xcodegen
+          [ -n "${{ matrix.extra }}" ] && sed -i '' 's/iOS: "27.0"/iOS: "26.0"/' project.yml
+          xcodegen generate
       - name: Compila
         run: |
           xcodebuild -project Stardive.xcodeproj -scheme Stardive -configuration Debug \
             -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= ${{ matrix.extra }} build 2>&1 \
+            | tee build.log | grep -E 'error:|BUILD (SUCCEEDED|FAILED)' ; exit ${PIPESTATUS[0]}
       - name: Crea IPA
         run: |
           mkdir Payload && cp -R build/Build/Products/Debug-iphoneos/Stardive.app Payload/
           zip -qry Stardive.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: Stardive-ipa
+          name: Stardive-ipa-${{ matrix.runner }}
           path: Stardive.ipa
