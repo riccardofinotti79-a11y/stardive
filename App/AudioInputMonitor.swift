@@ -23,13 +23,17 @@ final class AudioInputMonitor {
         self.pause = pause
         self.resume = resume
         self.fail = fail
-        observe(AVAudioSession.didBecomeInactiveNotification) { monitor, notification in
-            guard let context = notification.userInfo?[AVAudioSession.deactivationContextKey] as? AVAudioSession.DeactivationContext else { return }
-            monitor.deactivated(by: context.source)
-        }
-        observe(AVAudioSession.resumptionRecommendationNotification) { monitor, notification in
-            guard let context = notification.userInfo?[AVAudioSession.resumptionContextKey] as? AVAudioSession.ResumptionContext else { return }
-            monitor.resumption(context.recommendation)
+        // Ported to the iOS 26 SDK (built on Xcode 26): the classic interruption notification
+        // replaces the iOS 27 deactivation-context and resumption-recommendation notifications.
+        observe(AVAudioSession.interruptionNotification) { monitor, notification in
+            guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            if type == .began {
+                monitor.deactivated(by: .system)
+            } else {
+                let options = AVAudioSession.InterruptionOptions(rawValue: notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+                monitor.resumption(options.contains(.shouldResume) ? .shouldResume : .shouldNotResume)
+            }
         }
         observe(AVAudioSession.routeChangeNotification) { monitor, notification in
             guard let raw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt else { return }
@@ -46,14 +50,17 @@ final class AudioInputMonitor {
         observe(AVAudioSession.mediaServicesWereResetNotification) { monitor, _ in monitor.recover() }
     }
 
-    func deactivated(by source: AVAudioSession.DeactivationSource) {
+    enum DeactivationSource { case app, system }
+    enum ResumptionRecommendation { case shouldResume, shouldNotResume }
+
+    func deactivated(by source: DeactivationSource) {
         // Replacing our own tap deactivates the session too. Only the system can interrupt it.
         guard source == .system, !interrupted, !observers.isEmpty else { return }
         interrupted = true
         suspend()
     }
 
-    func resumption(_ recommendation: AVAudioSession.ResumptionRecommendation) {
+    func resumption(_ recommendation: ResumptionRecommendation) {
         guard interrupted, !observers.isEmpty else { return }
         interrupted = false
         if recommendation == .shouldResume {

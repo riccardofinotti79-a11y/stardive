@@ -39,7 +39,7 @@ final class MicCapture {
             }
             let tap = Tap(output: output, sampleRate: format.sampleRate)
             let size: AVAudioFrameCount = if case .native = output { 1024 } else { 2048 }
-            try input.installAudioTap(onBus: 0, bufferSize: size, format: format) { [weak self] buffer, _ in
+            input.installTap(onBus: 0, bufferSize: size, format: format) { [weak self] buffer, _ in
                 guard let self, let level = tap.receive(buffer) else { return }
                 self.lock.withLock {
                     self.buffers += 1
@@ -81,15 +81,17 @@ final class MicCapture {
             }
         }
 
-        func receive(_ buffer: AVReadOnlyAudioPCMBuffer) -> Float? {
-            guard buffer.frameLength > 0, case .float(let channel) = buffer.channelData(0) else { return nil }
-            return channel.withUnsafeBufferPointer { samples in
+        func receive(_ buffer: AVAudioPCMBuffer) -> Float? {
+            // iOS 26 SDK: plain AVAudioPCMBuffer instead of the iOS 27 read-only buffer.
+            guard buffer.frameLength > 0, let channel = buffer.floatChannelData?[0] else { return nil }
+            let samples = UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength))
+            do {
                 var sum: Float = 0
                 for sample in samples { sum += sample * sample }
                 switch output {
                 case .pcm16(let send):
                     if let data = converter?.convert(samples) { send(data) }
-                case .native(let send): send(AVAudioPCMBuffer(copying: buffer))
+                case .native(let send): if let copy = buffer.copy() as? AVAudioPCMBuffer { send(copy) }
                 case .meterOnly: break
                 }
                 return min(1, (sum / Float(samples.count)).squareRoot() * 8)
