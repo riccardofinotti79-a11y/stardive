@@ -276,6 +276,8 @@ public actor AgentLoop {
         switch command {
         case .stop:
             dismiss(showing: .halted("Stopped", detail: heard))
+        case .shutdown:
+            dismiss(showing: .halted("Shutdown", detail: heard))
         case .home:
             runOnPhone(.home, heard: heard)
         case .scrollDown:

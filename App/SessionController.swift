@@ -369,6 +369,8 @@ final class SessionController: ObservableObject {
         guard inputMonitor?.paused != true else { return }
         let phase = Phase(rawValue: status.phase.rawValue) ?? .listening
         let detail = status.detail.isEmpty ? (utterances.last ?? "") : status.detail
+        // "Ok Ultron, spegniti": the loop halts and the whole session ends.
+        if status.label == "Shutdown" { Task { await stop() }; return }
         // The agent's `say` answers are read aloud in the phone's language.
         if status.phase == .acting, status.label == "Answering", !status.detail.isEmpty {
             let line = AVSpeechUtterance(string: status.detail)

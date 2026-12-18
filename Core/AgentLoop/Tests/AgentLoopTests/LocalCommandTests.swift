@@ -8,6 +8,13 @@ final class LocalCommandTests: XCTestCase {
         }
     }
 
+    func testShutdownCommands() {
+        for utterance in ["Ok Ultron, spegniti", "spegniti", "Ehi Ultron spegni", "shut down"] {
+            XCTAssertEqual(LocalCommand(utterance: utterance), .shutdown, utterance)
+        }
+        XCTAssertEqual(LocalCommand(utterance: "Ultron, fermati"), .stop)
+    }
+
     func testNavigationCommands() {
         XCTAssertEqual(LocalCommand(utterance: "Go home."), .home)
         XCTAssertEqual(LocalCommand(utterance: "home"), .home)

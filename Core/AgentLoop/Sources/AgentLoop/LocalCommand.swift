@@ -12,6 +12,8 @@ import Foundation
 enum LocalCommand: Equatable {
     /// Halt the current task and any countdown.
     case stop
+    /// End the whole session: stop listening.
+    case shutdown
     /// Press Home.
     case home
     /// Reveal content further down the page.
@@ -21,8 +23,11 @@ enum LocalCommand: Equatable {
 
     init?(utterance: String) {
         switch Self.normalised(utterance) {
-        case "stop", "stop it", "cancel", "cancel it", "cancel that", "never mind", "nevermind":
+        case "stop", "stop it", "cancel", "cancel it", "cancel that", "never mind", "nevermind",
+             "fermati", "basta", "annulla":
             self = .stop
+        case "spegniti", "spegni", "shut down", "turn off":
+            self = .shutdown
         case "home", "go home":
             self = .home
         case "scroll down":
@@ -34,7 +39,7 @@ enum LocalCommand: Equatable {
         }
     }
 
-    private static let filler: Set<String> = ["please", "ok", "okay", "now", "just", "um", "uh"]
+    private static let filler: Set<String> = ["please", "ok", "okay", "now", "just", "um", "uh", "ehi", "hey", "ultron"]
 
     /// Lower-case words joined by single spaces, without punctuation, filler or stutters.
     static func normalised(_ utterance: String) -> String {
