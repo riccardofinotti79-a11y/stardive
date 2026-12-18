@@ -374,6 +374,8 @@ final class SessionController: ObservableObject {
         if status.label == "Shutdown" {
             let runner = phone
             Task {
+                // The "Esci da Ultron" shortcut turns the Focus off and the brightness back up.
+                _ = try? await runner?.call("open_url", ["url": "shortcuts://run-shortcut?name=Esci%20da%20Ultron"], timeout: 5)
                 _ = try? await runner?.call("config", ["stop_server": .bool(true)], timeout: 5)
                 await stop()
             }
