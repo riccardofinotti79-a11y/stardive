@@ -26,17 +26,13 @@ final class MicCapture {
         guard engine == nil else { return }
         let session = AVAudioSession.sharedInstance()
         // Mixing keeps other apps' audio playing while we listen.
-        // voiceChat lets the user pick Voice Isolation in Control Center while Stardive listens.
-        try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.mixWithOthers, .defaultToSpeaker])
+        // allowBluetooth: AirPods are mic and speaker together, so the route stops flipping.
+        try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetooth])
         try session.setActive(true)
 
         do {
             let engine = AVAudioEngine()
             let input = engine.inputNode
-            // Apple's voice processing (as in FaceTime): cuts background noise and the spoken answer's echo.
-            if (try? input.setVoiceProcessingEnabled(true)) != nil {
-                input.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
-            }
             let format = input.outputFormat(forBus: 0)
             guard format.sampleRate > 0, format.channelCount > 0,
                   format.commonFormat == .pcmFormatFloat32, !format.isInterleaved else {
