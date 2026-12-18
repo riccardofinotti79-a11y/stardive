@@ -156,6 +156,8 @@ extension RunnerClient: PhoneControl {
     /// The bundle id `resolve_app` finds for an app name, or nil when the lookup finds nothing or
     /// fails on the phone (for example an App Store search that timed out).
     private func bundleID(forApp name: String) async throws -> String? {
+        // resolve_app searches the App Store, so "Impostazioni" finds a game, not Settings.
+        if let builtIn = Self.appleApps[name.lowercased()] { return builtIn }
         let resolved: [String: JSONValue]
         do {
             resolved = try await call("resolve_app", ["text": .string(name)])
@@ -167,4 +169,47 @@ extension RunnerClient: PhoneControl {
         guard let bundleID = (exact ?? apps.first)?["bundle_id"]?.stringValue, !bundleID.isEmpty else { return nil }
         return bundleID
     }
+
+    /// Apple's own apps by their English and Italian names, opened without an App Store search.
+    static let appleApps: [String: String] = [
+        "settings": "com.apple.Preferences",
+        "impostazioni": "com.apple.Preferences",
+        "photos": "com.apple.mobileslideshow",
+        "foto": "com.apple.mobileslideshow",
+        "camera": "com.apple.camera",
+        "fotocamera": "com.apple.camera",
+        "messages": "com.apple.MobileSMS",
+        "messaggi": "com.apple.MobileSMS",
+        "phone": "com.apple.mobilephone",
+        "telefono": "com.apple.mobilephone",
+        "maps": "com.apple.Maps",
+        "mappe": "com.apple.Maps",
+        "safari": "com.apple.mobilesafari",
+        "mail": "com.apple.mobilemail",
+        "calendar": "com.apple.mobilecal",
+        "calendario": "com.apple.mobilecal",
+        "clock": "com.apple.mobiletimer",
+        "orologio": "com.apple.mobiletimer",
+        "notes": "com.apple.mobilenotes",
+        "note": "com.apple.mobilenotes",
+        "reminders": "com.apple.reminders",
+        "promemoria": "com.apple.reminders",
+        "music": "com.apple.Music",
+        "musica": "com.apple.Music",
+        "weather": "com.apple.weather",
+        "meteo": "com.apple.weather",
+        "contacts": "com.apple.MobileAddressBook",
+        "contatti": "com.apple.MobileAddressBook",
+        "app store": "com.apple.AppStore",
+        "calculator": "com.apple.calculator",
+        "calcolatrice": "com.apple.calculator",
+        "files": "com.apple.DocumentsApp",
+        "file": "com.apple.DocumentsApp",
+        "shortcuts": "com.apple.shortcuts",
+        "comandi rapidi": "com.apple.shortcuts",
+        "wallet": "com.apple.Passbook",
+        "health": "com.apple.Health",
+        "salute": "com.apple.Health",
+        "facetime": "com.apple.facetime",
+    ]
 }

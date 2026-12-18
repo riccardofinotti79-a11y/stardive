@@ -109,4 +109,9 @@ final class RunnerClientTests: XCTestCase {
             XCTAssertEqual(error as? RunnerError, expected, file: file, line: line)
         }
     }
+
+    func testAppleAppsOpenByItalianName() {
+        XCTAssertEqual(RunnerClient.appleApps["impostazioni"], "com.apple.Preferences")
+        XCTAssertEqual(RunnerClient.appleApps["mappe"], "com.apple.Maps")
+    }
 }
