@@ -52,6 +52,7 @@ final class SessionController: ObservableObject {
     private var modelName = ""
     private var lastTask: TaskMetrics?
     private var log = SessionLog()
+    private let voice = AVSpeechSynthesizer()
 
     private init() {
         NotificationCenter.default.addObserver(forName: .stardiveStopRequested, object: nil, queue: .main) { [weak self] _ in
@@ -309,6 +310,8 @@ final class SessionController: ObservableObject {
 
     private func receive(_ event: SpeechEvent, from loop: AgentLoop) async {
         guard self.loop === loop else { return }
+        // The mic hears the spoken answer too: drop speech heard while it plays.
+        if voice.isSpeaking { switch event { case .failed: break; default: return } }
         switch event {
         case .partial(let text):
             if phase == .listening { show(.listening, "Listening", heard: text) }
@@ -366,6 +369,13 @@ final class SessionController: ObservableObject {
         guard inputMonitor?.paused != true else { return }
         let phase = Phase(rawValue: status.phase.rawValue) ?? .listening
         let detail = status.detail.isEmpty ? (utterances.last ?? "") : status.detail
+        // The agent's `say` answers are read aloud in the phone's language.
+        if status.phase == .acting, status.label == "Answering", !status.detail.isEmpty {
+            let line = AVSpeechUtterance(string: status.detail)
+            line.voice = AVSpeechSynthesisVoice(language: AVSpeechSynthesisVoice.currentLanguageCode())
+            voice.stopSpeaking(at: .immediate)
+            voice.speak(line)
+        }
         show(phase, status.label, heard: detail, countdown: status.countdown.map { Int($0.rounded(.up)) })
     }
 

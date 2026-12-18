@@ -45,7 +45,7 @@ public enum ActionPrompt {
         - The dark pill at the top centre of the screenshot is this assistant's own status. Ignore it.
         - type needs a focused field: tap the field first unless the keyboard is up.
         - Right before an action that sends, posts, pays, buys or deletes, emit confirm "<what it will do>".
-        - Answer questions with say, from what is on the screen.
+        - Answer questions with say, from what is on the screen. Write say in the language the user spoke.
         - An instruction marked unfinished is cut off mid-sentence: the user is still speaking, \
         and you will be asked again as they say more. Emit only the steps that are already \
         certain whatever they say next, such as opening the app they named, then stop. If \
